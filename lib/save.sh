@@ -79,7 +79,33 @@ save_restore_pending() {
 	[ ! -e "$(restore_marker)" ]
 }
 
-# save_now [--force]: write a snapshot unless a guard says the moment is wrong.
+# save_unchanged JSON: the newest snapshot would restore the same workspace. Compared without
+# what restore never reads and what changes all the time: saved_at, pane titles (agents rewrite
+# theirs constantly), pane commands, and the names of automatically renamed windows.
+save_unchanged() {
+	local last view
+	last=$(snapshot_dir)/last.json
+	[ -e "$last" ] || return 1
+	view='del(.saved_at) | .sessions[].windows[] |= ((if .automatic_rename then del(.name) else . end) | .panes[] |= del(.title, .command))'
+	[ "$(jq -cS "$view" "$last" 2>/dev/null)" = "$(printf '%s' "$1" | jq -cS "$view")" ]
+}
+
+# save_input_since_last: an attached client had input after the newest snapshot was written
+# (or confirmed unchanged), or there is no snapshot yet.
+save_input_since_last() {
+	local last t a newest=0
+	last=$(snapshot_dir)/last.json
+	[ -e "$last" ] || return 0
+	t=$(stat -Lc %Y "$last")
+	while IFS= read -r a; do
+		if [ "${a:-0}" -gt "$newest" ]; then newest=$a; fi
+	done < <(tmux_cmd list-clients -F '#{client_activity}' 2>/dev/null)
+	[ "$newest" -gt "$t" ]
+}
+
+# save_now [--force]: write a snapshot unless a guard says the moment is wrong. An unchanged
+# workspace only refreshes the newest snapshot's mtime, so identical copies do not push older
+# states out of KEEP_SNAPSHOTS; --force writes anyway.
 save_now() {
 	local force=0
 	[ "${1:-}" = "--force" ] && force=1
@@ -91,6 +117,11 @@ save_now() {
 	fi
 	local json
 	if ! json=$(save_collect); then log_debug "no panes found; nothing to save"; return 0; fi
+	if [ $force -eq 0 ] && save_unchanged "$json"; then
+		touch "$(readlink -f "$(snapshot_dir)/last.json")"
+		log_debug "workspace unchanged since $(basename "$(readlink -f "$(snapshot_dir)/last.json")"); not writing a new snapshot"
+		return 0
+	fi
 	local file; file=$(printf '%s' "$json" | snapshot_write) || return 1
 	log_info "saved $(snapshot_summary "$file") -> $file"
 }
@@ -113,16 +144,21 @@ save_debounced() {
 }
 
 cmd_save() {
-	local debounce=0 force=0
+	local debounce=0 force=0 timer=0
 	while [ $# -gt 0 ]; do
 		case $1 in
 			--debounce) debounce=1 ;;
 			--force) force=1 ;;
+			--timer) timer=1 ;;
 			-q|--quiet) quiet_on ;;
-			*) die "usage: tmux-workspace-resume save [--debounce] [--force]" ;;
+			*) die "usage: tmux-workspace-resume save [--debounce] [--force] [--timer]" ;;
 		esac
 		shift
 	done
+	if [ $timer -eq 1 ] && [ "${TIMER_SAVE:-always}" = after-input ] && ! save_input_since_last; then
+		log_debug "no client input since the last snapshot; skipping the timer save (TIMER_SAVE=after-input)"
+		return 0
+	fi
 	if [ $debounce -eq 1 ]; then
 		save_debounced
 	elif [ $force -eq 1 ]; then

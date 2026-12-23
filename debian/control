@@ -8,7 +8,7 @@ Rules-Requires-Root: no
 
 Package: tmux-workspace-resume
 Architecture: all
-Depends: tmux (>= 3.0), jq, bash (>= 4.4), procps, ${misc:Depends}
+Depends: tmux (>= 3.0), jq, bash (>= 5.0), procps, ${misc:Depends}
 Recommends: byobu
 Suggests: inotify-tools
 Description: save and restore tmux/byobu workspaces across reboots

@@ -14,7 +14,7 @@ sudo apt install ./tmux-workspace-resume_0.2.0_all.deb
 tmux-workspace-resume enable
 ```
 
-From source (needs `tmux` 3.0+, `jq`, `make`):
+From source (needs `bash` 5.0+, `tmux` 3.0+, `jq`, `make`):
 
 ```sh
 git clone https://github.com/bumml-foss/tmux-workspace-resume
