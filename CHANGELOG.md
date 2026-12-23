@@ -12,6 +12,12 @@
   `Signed-off-by:` are no longer checked, GitHub noreply addresses are allowed, and it reads the
   history of HEAD instead of every local branch. It checks the content (files and commit
   messages) for secrets, e-mail addresses, home paths and private hosts, the same for everyone.
+- Snapshot names come from a single clock reading instead of `date`: the Rust coreutils `date` of
+  Ubuntu 26.04 can pair the milliseconds with the previous second, so names did not always sort by
+  age (and `test-auto-restore.sh` failed intermittently). This needs bash 5.0, so the package now
+  depends on `bash (>= 5.0)`.
+- `enable` and `status` accept a degraded systemd user manager (one failed unit anywhere); they used
+  to report "no systemd user session" and skip the timer.
 
 ## 0.2.0 — 2026-10-09
 
