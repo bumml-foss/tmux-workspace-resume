@@ -11,6 +11,13 @@
 # Period of the systemd user timer, in minutes. `tmux-workspace-resume enable` applies a change.
 #SAVE_INTERVAL_MIN=5
 
+# What the timer does when it fires:
+#   always       save (default)
+#   after-input  save only if an attached client had input since the newest snapshot; changes
+#                tmux has no hook for (cd, a program starting or exiting) nearly always follow
+#                typing, and hooks still save every window, split, rename and layout change
+#TIMER_SAVE=always
+
 # Seconds to wait after a tmux event (new window, split, rename, ...) before saving, so a burst
 # of changes produces one snapshot.
 #SAVE_DEBOUNCE_S=3
@@ -21,9 +28,20 @@
 # Snapshots kept in $XDG_STATE_HOME/tmux-workspace-resume/snapshots/ (older ones are deleted).
 #KEEP_SNAPSHOTS=20
 
+# Lines of history saved per pane with each snapshot and printed above the shell's prompt on
+# restore (0 = off). The text is stored gzipped beside the snapshot, readable only by you; it can
+# hold whatever the panes showed, passwords and tokens included.
+#SCROLLBACK_LINES=0
+
 # Programs the whitelist resumer relaunches with their original arguments (space separated,
-# matched against the program name). Claude Code and ssh have their own resumers.
+# matched against the program name). A pipeline comes back when every program in it is listed.
+# Claude Code and ssh have their own resumers.
 #RESUME_COMMANDS="vi vim nvim emacs nano man less more tail top htop"
+
+# 1 = `sudo <program>` comes back too when <program> is listed; never list sudo itself. Off by
+# default: a restore types the command in by itself, and with passwordless sudo it then runs as
+# root without anyone confirming it.
+#RESUME_SUDO=0
 
 # Restore timing: wait for the pane's shell, then RESTORE_DELAY_MS before typing the command,
 # and RESTORE_STAGGER_MS between panes. SHELL_WAIT_S caps the wait for a shell prompt.

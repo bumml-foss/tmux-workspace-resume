@@ -14,7 +14,7 @@ sudo apt install ./tmux-workspace-resume_0.2.0_all.deb
 tmux-workspace-resume enable
 ```
 
-From source (needs `tmux` 3.0+, `jq`, `make`):
+From source (needs `bash` 5.0+, `tmux` 3.0+, `jq`, `make`):
 
 ```sh
 git clone https://github.com/bumml-foss/tmux-workspace-resume
@@ -47,7 +47,8 @@ tmux-workspace-resume reboot               # save, then reboot: the most exact s
 
 ## Limitations
 
-- Programs are started again, not continued: scrollback and a running agent's current turn are lost.
+- Programs are started again, not continued: a running agent's current turn is lost, and so is
+  the scrollback unless `SCROLLBACK_LINES` is set.
 - The Codex, Gemini and Copilot resumers are tested against fake programs only.
 - The save at shutdown is best effort; the last snapshot is at most 5 minutes old.
 
